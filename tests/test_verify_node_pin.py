@@ -277,3 +277,18 @@ def test_self_test_runs_every_case_and_prints_done():
         "VERSION_MISMATCH",
     ):
         assert any(rule in ln for ln in passes), rule
+
+
+def test_the_repo_pin_files_pass_the_verifier():
+    result = run_cli()
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_the_pin_file_headers_name_node_26_and_the_enforcement():
+    tool_text = (ROOT / "tooling/ssot/.tool-versions-gft").read_text(encoding="utf-8")
+    docker_text = (ROOT / "tooling/ssot/.docker-images-gft").read_text(encoding="utf-8")
+    for label, text in (("tool-versions", tool_text), ("docker-images", docker_text)):
+        header = "\n".join(ln for ln in text.splitlines() if ln.startswith("#"))
+        assert "Node 26" in header, label
+        assert "verify_node_pin.py" in header, label
+    assert "where applicable" not in docker_text
