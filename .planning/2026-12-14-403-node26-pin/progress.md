@@ -9,7 +9,7 @@ status: in_progress
 
 Evidence for GenCr-ft/gcs-core-governance#403, in the order it was produced.
 
-Baseline (origin/main 91651c9, Node 26.13.0): `bash test.sh` 3 verifiers pass; `python3 -m pytest tests -q` 16 passed;
+Baseline (origin/main 91651c9, run under Node 26.13.0 while the pin still said 20.18.0): `bash test.sh` 3 verifiers pass; `python3 -m pytest tests -q` 16 passed;
 contract checker `RESULT: PASS`, `--self-test` `SELF-TEST: PASS`.
 
 ## Red
@@ -26,6 +26,9 @@ contract checker `RESULT: PASS`, `--self-test` `SELF-TEST: PASS` with the three 
 (S12 removed, S13 removed, pin file removed from both paths).
 
 ## Verification
+
+Transcripts in `evidence/`: `baseline-*.txt`, `final-*.txt`, `consumer-proof.txt`, `ssot-diff.txt`.
+Cycle 6 (PR review round 1): `tag@digest` image lines, leading-zero versions and two more dropped-path mutations (red `red-403.6.md`).
 
 - Consumer proof (AC-1): `get_ssot_tool_version nodejs` from gcd-onboarding-scripts origin/main returns 26.13.0 on this branch's file.
 - Unchanged lines (AC-1/2): `git diff origin/main -- tooling/ssot` shows only the nodejs line, the node image line and header comments changed.
