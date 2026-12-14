@@ -8,7 +8,7 @@ status: in_progress
 # [CODE] WI-403 — node26 pin
 
 Implementation plan for GenCr-ft/gcs-core-governance#403 (design #404, IMPL #405).
-Plan comment: https://github.com/GenCr-ft/gcs-core-governance/issues/403#issuecomment-7709252184
+Plan comment: <https://github.com/GenCr-ft/gcs-core-governance/issues/403#issuecomment-7709252184>
 
 Pin Node 26.13.0 in `tooling/ssot/.tool-versions-gft` and `tooling/ssot/.docker-images-gft`,
 and enforce their agreement with `scripts/verify_node_pin.py` (test.sh and the parity workflow).
