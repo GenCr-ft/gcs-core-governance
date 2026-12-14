@@ -539,6 +539,18 @@ MUTATIONS = [
         set(),
     ),
     (
+        "docker images file removed from both paths",
+        _mut(lambda w: _drop_path(w, "tooling/ssot/.docker-images-gft")),
+        {"C3"},
+        set(),
+    ),
+    (
+        "node pin verifier removed from both paths",
+        _mut(lambda w: _drop_path(w, "scripts/verify_node_pin.py")),
+        {"C3"},
+        set(),
+    ),
+    (
         "pull_request.branches added",
         _mut(lambda w: w["on"]["pull_request"].update(branches=["main"])),
         {"C5"},

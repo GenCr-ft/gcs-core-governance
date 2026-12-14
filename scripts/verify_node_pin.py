@@ -26,8 +26,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 TOOL_VERSIONS = REPO_ROOT / "tooling" / "ssot" / ".tool-versions-gft"
 DOCKER_IMAGES = REPO_ROOT / "tooling" / "ssot" / ".docker-images-gft"
 
-PIN_RE = re.compile(rb"nodejs ([0-9]+)\.([0-9]+)\.([0-9]+)")
-IMAGE_RE = re.compile(rb"docker\.io/library/node:([0-9]+)\.([0-9]+)\.([0-9]+)-slim")
+_N = rb"(0|[1-9][0-9]*)"  # canonical: no leading zeros, so "exact" is byte-exact
+PIN_RE = re.compile(rb"nodejs " + _N + rb"\." + _N + rb"\." + _N)
+IMAGE_RE = re.compile(
+    rb"docker\.io/library/node:" + _N + rb"\." + _N + rb"\." + _N + rb"-slim"
+)
 SKIPPED_BY_CONSUMER_RE = re.compile(rb"\s*(#|$)")
 
 
@@ -36,9 +39,8 @@ def _lines(data: bytes) -> list[bytes]:
 
 
 def _repository(line: bytes) -> bytes:
-    """The line without an `@digest` and without a trailing `:tag`."""
-    if b"@" in line:
-        return line.split(b"@", 1)[0]
+    """The line without an `@digest` and then without a trailing `:tag`."""
+    line = line.split(b"@", 1)[0]
     colon, slash = line.rfind(b":"), line.rfind(b"/")
     return line[:colon] if colon > slash else line
 
@@ -47,6 +49,10 @@ def _is_node_image(line: bytes) -> bool:
     if SKIPPED_BY_CONSUMER_RE.match(line):
         return False
     return _repository(line).strip().rsplit(b"/", 1)[-1] == b"node"
+
+
+def _dotted(version: tuple[int, ...]) -> str:
+    return ".".join(map(str, version))
 
 
 def _text(line: bytes) -> str:
@@ -101,13 +107,12 @@ def check(tool_versions: bytes, docker_images: bytes) -> list[tuple[str, str]]:
         else:
             image_ok.append(tuple(int(g) for g in m.groups()))
 
-    if len(pin_ok) == 1 and len(pins) == 1 and len(image_ok) == 1 and len(images) == 1:
+    if len(pins) == len(pin_ok) == 1 and len(images) == len(image_ok) == 1:
         if pin_ok[0] != image_ok[0]:
-            fmt = lambda v: ".".join(map(str, v))  # noqa: E731
             out.append(
                 (
                     "VERSION_MISMATCH",
-                    f"node image version {fmt(image_ok[0])} differs from the nodejs pin {fmt(pin_ok[0])}",
+                    f"node image version {_dotted(image_ok[0])} differs from the nodejs pin {_dotted(pin_ok[0])}",
                 )
             )
     return out
@@ -157,6 +162,25 @@ _CASES = [
         _TOOL,
         _d(b"localhost:5000/library/node:26.13.0-slim\n"),
         "IMAGE_FORMAT",
+    ),
+    (
+        "tag and digest as a second node image",
+        _TOOL,
+        _DOCKER + b"docker.io/library/node:20-slim@sha256:" + b"a" * 64 + b"\n",
+        "IMAGE_COUNT",
+    ),
+    (
+        "tag and digest as the only node image",
+        _TOOL,
+        _d(b"docker.io/library/node:26.13.0-slim@sha256:" + b"a" * 64 + b"\n"),
+        "IMAGE_FORMAT",
+    ),
+    ("pin with a leading zero", _t(b"nodejs 026.13.0\n"), _DOCKER, "PIN_FORMAT"),
+    (
+        "leading-whitespace node image",
+        _TOOL,
+        _DOCKER + b"  docker.io/library/node:20-slim\n",
+        "IMAGE_COUNT",
     ),
     ("tagless line", _TOOL, _d(b"docker.io/library/node\n"), "IMAGE_FORMAT"),
     (
@@ -214,7 +238,7 @@ def main(argv: list[str]) -> int:
         tool_bytes = args.tool_versions.read_bytes()
         docker_bytes = args.docker_images.read_bytes()
     except OSError as exc:
-        print(f"ERROR: {exc}")
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     violations = check(tool_bytes, docker_bytes)
     for rule, message in violations:
