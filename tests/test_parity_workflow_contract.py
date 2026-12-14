@@ -71,3 +71,41 @@ def test_checker_self_test_proves_every_check_can_fail():
     result = run_checker("--self-test")
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.splitlines()[-1] == "SELF-TEST: PASS"
+
+
+NODE_PIN_PATHS = (
+    "tooling/ssot/.tool-versions-gft",
+    "tooling/ssot/.docker-images-gft",
+    "scripts/verify_node_pin.py",
+)
+
+
+def test_node_pin_steps_are_in_the_contract():
+    checker = load_checker()
+    by_id = {s["id"]: s for s in checker.STEPS}
+    assert by_id["S12"]["run"] == (
+        "python3 scripts/verify_node_pin.py "
+        "--tool-versions tooling/ssot/.tool-versions-gft "
+        "--docker-images tooling/ssot/.docker-images-gft"
+    )
+    assert by_id["S13"]["run"] == "python3 scripts/verify_node_pin.py --self-test"
+    assert [s["id"] for s in checker.STEPS][-2:] == ["S12", "S13"]
+
+
+def test_node_pin_paths_are_baseline_and_tracked():
+    checker = load_checker()
+    for path in NODE_PIN_PATHS:
+        assert path in checker.BASELINE_PATHS, path
+        assert path in checker.SYNTHETIC_TRACKED, path
+
+
+def test_node_pin_mutations_exist_and_expect_the_right_check():
+    checker = load_checker()
+    expected = {
+        "S12 removed": {"C0"},
+        "S13 removed": {"C0"},
+        "node pin file removed from both paths": {"C3"},
+    }
+    got = {label: fail for label, _, fail, _ in checker.MUTATIONS}
+    for label, fail in expected.items():
+        assert got.get(label) == fail, label
