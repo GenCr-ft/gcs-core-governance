@@ -292,3 +292,11 @@ def test_the_pin_file_headers_name_node_26_and_the_enforcement():
         assert "Node 26" in header, label
         assert "verify_node_pin.py" in header, label
     assert "where applicable" not in docker_text
+
+
+def test_test_sh_runs_the_verifier_and_its_self_test():
+    lines = [
+        ln.strip() for ln in (ROOT / "test.sh").read_text(encoding="utf-8").splitlines()
+    ]
+    assert "python3 scripts/verify_node_pin.py" in lines
+    assert "python3 scripts/verify_node_pin.py --self-test" in lines
