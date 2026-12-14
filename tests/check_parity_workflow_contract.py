@@ -112,6 +112,20 @@ STEPS = [
         "name": "Verify ssot-naming-cheatsheet.md type codes match taxonomy.yml",
         "run": "python3 scripts/verify_taxonomy_parity.py",
     },
+    {
+        "id": "S12",
+        "name": "Verify the Node pin files agree",
+        "run": (
+            "python3 scripts/verify_node_pin.py "
+            "--tool-versions tooling/ssot/.tool-versions-gft "
+            "--docker-images tooling/ssot/.docker-images-gft"
+        ),
+    },
+    {
+        "id": "S13",
+        "name": "Self-test the Node pin verifier",
+        "run": "python3 scripts/verify_node_pin.py --self-test",
+    },
 ]
 STEP_BY_ID = {s["id"]: s for s in STEPS}
 # One `${{ … }}` expression, up to its closing `}}`; a lone `}` inside it (as in
@@ -388,6 +402,9 @@ BASELINE_PATHS = [
     "scripts/verify_taxonomy_parity.py",
     "scripts/check_gemop_credential.sh",
     "tests/check_parity_workflow_contract.py",
+    "tooling/ssot/.tool-versions-gft",
+    "tooling/ssot/.docker-images-gft",
+    "scripts/verify_node_pin.py",
 ]
 SYNTHETIC_TRACKED = {
     WORKFLOW_REL,
@@ -396,6 +413,9 @@ SYNTHETIC_TRACKED = {
     "scripts/verify_taxonomy_parity.py",
     "scripts/check_gemop_credential.sh",
     "tests/check_parity_workflow_contract.py",
+    "tooling/ssot/.tool-versions-gft",
+    "tooling/ssot/.docker-images-gft",
+    "scripts/verify_node_pin.py",
 }
 
 
@@ -457,6 +477,18 @@ MUTATIONS = [
         set(),
     ),
     (
+        "S12 removed",
+        _mut(lambda w: w["jobs"]["parity"]["steps"].pop(11)),
+        {"C0"},
+        set(),
+    ),
+    (
+        "S13 removed",
+        _mut(lambda w: w["jobs"]["parity"]["steps"].pop(12)),
+        {"C0"},
+        set(),
+    ),
+    (
         "extra step after S2",
         _mut(
             lambda w: w["jobs"]["parity"]["steps"].insert(
@@ -497,6 +529,24 @@ MUTATIONS = [
     (
         "taxonomy script removed from both paths",
         _mut(lambda w: _drop_path(w, "scripts/verify_taxonomy_parity.py")),
+        {"C3"},
+        set(),
+    ),
+    (
+        "node pin file removed from both paths",
+        _mut(lambda w: _drop_path(w, "tooling/ssot/.tool-versions-gft")),
+        {"C3"},
+        set(),
+    ),
+    (
+        "docker images file removed from both paths",
+        _mut(lambda w: _drop_path(w, "tooling/ssot/.docker-images-gft")),
+        {"C3"},
+        set(),
+    ),
+    (
+        "node pin verifier removed from both paths",
+        _mut(lambda w: _drop_path(w, "scripts/verify_node_pin.py")),
         {"C3"},
         set(),
     ),

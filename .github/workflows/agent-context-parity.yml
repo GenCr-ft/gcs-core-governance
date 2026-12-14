@@ -23,6 +23,9 @@ on:
       - 'scripts/verify_taxonomy_parity.py'
       - 'scripts/check_gemop_credential.sh'
       - 'tests/check_parity_workflow_contract.py'
+      - 'tooling/ssot/.tool-versions-gft'
+      - 'tooling/ssot/.docker-images-gft'
+      - 'scripts/verify_node_pin.py'
   push:
     branches: [main]
     paths:
@@ -41,6 +44,9 @@ on:
       - 'scripts/verify_taxonomy_parity.py'
       - 'scripts/check_gemop_credential.sh'
       - 'tests/check_parity_workflow_contract.py'
+      - 'tooling/ssot/.tool-versions-gft'
+      - 'tooling/ssot/.docker-images-gft'
+      - 'scripts/verify_node_pin.py'
   workflow_dispatch:
 
 permissions:
@@ -95,3 +101,7 @@ jobs:
         run: python3 scripts/verify_lifecycle_gate_parity.py
       - name: Verify ssot-naming-cheatsheet.md type codes match taxonomy.yml
         run: python3 scripts/verify_taxonomy_parity.py
+      - name: Verify the Node pin files agree
+        run: python3 scripts/verify_node_pin.py --tool-versions tooling/ssot/.tool-versions-gft --docker-images tooling/ssot/.docker-images-gft
+      - name: Self-test the Node pin verifier
+        run: python3 scripts/verify_node_pin.py --self-test

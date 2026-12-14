@@ -1,0 +1,28 @@
+PASS: 8 storage rule IDs all present in document-routing.md; all target_path_template placeholders match; reference-libraries copy is in parity with canonical; 4 GemIDs from technical-constraints all present in studio-quick-ref; gem-domain-registry.yml structure valid; 8 gem IDs validated against gems/index.yaml
+PASS: wi-lifecycle-gates.yml metadata fields are parseable YAML, extension phases are annotated, and all GOV-PROT-003 required sections are present for canonical phases
+PASS: 14 type codes in ssot-naming-cheatsheet.md are unique and all present in taxonomy.yml
+PASS: nodejs pin and node image agree on Node 26 (.tool-versions-gft)
+PASS good files -> no violations
+PASS mynode image is not a candidate -> no violations
+PASS missing pin -> PIN_COUNT
+PASS duplicate pin -> PIN_COUNT
+PASS pin CRLF -> PIN_FORMAT
+PASS pin trailing space -> PIN_FORMAT
+PASS pin Arabic-Indic digits -> PIN_FORMAT
+PASS pin without patch -> PIN_FORMAT
+PASS pin on Node 20 -> PIN_MAJOR
+PASS pin on Node 22 -> PIN_MAJOR
+PASS missing node image -> IMAGE_COUNT
+PASS two node images -> IMAGE_COUNT
+PASS digest line -> IMAGE_FORMAT
+PASS registry with port -> IMAGE_FORMAT
+PASS tag and digest as a second node image -> IMAGE_COUNT
+PASS tag and digest as the only node image -> IMAGE_FORMAT
+PASS pin with a leading zero -> PIN_FORMAT
+PASS leading-whitespace node image -> IMAGE_COUNT
+PASS tagless line -> IMAGE_FORMAT
+PASS image CRLF -> IMAGE_FORMAT
+PASS image trailing space -> IMAGE_FORMAT
+PASS floating image tag -> IMAGE_FORMAT
+PASS image patch differs -> VERSION_MISMATCH
+DONE 23

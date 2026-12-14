@@ -1,0 +1,3 @@
+PASS: 8 storage rule IDs all present in document-routing.md; all target_path_template placeholders match; reference-libraries copy is in parity with canonical; 4 GemIDs from technical-constraints all present in studio-quick-ref; gem-domain-registry.yml structure valid; 8 gem IDs validated against gems/index.yaml
+PASS: wi-lifecycle-gates.yml metadata fields are parseable YAML, extension phases are annotated, and all GOV-PROT-003 required sections are present for canonical phases
+PASS: 14 type codes in ssot-naming-cheatsheet.md are unique and all present in taxonomy.yml
