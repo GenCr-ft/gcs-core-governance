@@ -205,3 +205,75 @@ def test_each_case_fires_its_own_rule(vnp, tool_bytes, docker_bytes, rule, fragm
     messages = [msg for r, msg in got if r == rule]
     assert messages, f"{rule} did not fire; got {got}"
     assert any(fragment in m for m in messages), messages
+
+
+def run_cli(*args, cwd=ROOT):
+    import subprocess
+    import sys
+
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), *args],
+        capture_output=True,
+        text=True,
+        cwd=cwd,
+        check=False,
+    )
+
+
+def write_pair(tmp_path, tool_bytes, docker_bytes):
+    tv, di = tmp_path / "tv", tmp_path / "di"
+    tv.write_bytes(tool_bytes)
+    di.write_bytes(docker_bytes)
+    return ["--tool-versions", str(tv), "--docker-images", str(di)]
+
+
+def test_cli_exits_0_on_agreeing_files(tmp_path):
+    result = run_cli(*write_pair(tmp_path, GOOD_TOOL, GOOD_DOCKER))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.startswith("PASS")
+
+
+def test_cli_exits_1_and_names_the_rule_on_a_bad_pin(tmp_path):
+    bad = tool(pin=b"nodejs 20.18.0\n")
+    result = run_cli(
+        *write_pair(tmp_path, bad, docker(b"docker.io/library/node:20.18.0-slim\n"))
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "FAIL PIN_MAJOR:" in result.stdout
+
+
+def test_cli_exits_2_on_an_unreadable_file(tmp_path):
+    args = write_pair(tmp_path, GOOD_TOOL, GOOD_DOCKER)
+    args[1] = str(tmp_path / "absent")
+    result = run_cli(*args)
+    assert result.returncode == 2, result.stdout + result.stderr
+
+
+def test_cli_exits_2_on_a_usage_error():
+    assert run_cli("--no-such-flag").returncode == 2
+
+
+def test_cli_defaults_do_not_depend_on_the_cwd(tmp_path):
+    # Until the pins flip the repo files fail in both places; the point is identical output.
+    here, there = run_cli(cwd=ROOT), run_cli(cwd=tmp_path)
+    assert (here.returncode, here.stdout) == (there.returncode, there.stdout)
+    assert here.returncode in (0, 1)
+
+
+def test_self_test_runs_every_case_and_prints_done():
+    result = run_cli("--self-test")
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = result.stdout.splitlines()
+    passes = [ln for ln in lines if ln.startswith("PASS ")]
+    assert not [ln for ln in lines if ln.startswith("FAIL ")]
+    assert lines[-1] == f"DONE {len(passes)}"
+    assert len(passes) >= len(MUST_FIRE) + 2
+    for rule in (
+        "PIN_COUNT",
+        "PIN_FORMAT",
+        "PIN_MAJOR",
+        "IMAGE_COUNT",
+        "IMAGE_FORMAT",
+        "VERSION_MISMATCH",
+    ):
+        assert any(rule in ln for ln in passes), rule
