@@ -2,7 +2,8 @@
 docId: GOV-PLAN-403
 title: WI-403 — node26 pin
 issue-id: GenCr-ft/gcs-core-governance#403
-status: in_progress
+status: complete
+last_updated_date: '2026-12-14'
 ---
 
 # [CODE] WI-403 — node26 pin
