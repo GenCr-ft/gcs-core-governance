@@ -6,7 +6,10 @@
 # 422, 430). An entry here is authoritative but not self-enforcing — adding one does not make
 # anything install it. Consumers per tool:
 #
-#   nodejs    -> gcd-onboarding-scripts install_node
+#   nodejs    -> gcd-onboarding-scripts install_node. Node 26 LTS (exact 26.13.0, gcs-plt-tools#1423).
+#                Enforced: scripts/verify_node_pin.py (test.sh and the agent-context parity workflow)
+#                fails if this pin is not an exact X.Y.Z on Node 26, or disagrees with the Node image
+#                in .docker-images-gft.
 #   python    -> gcd-onboarding-scripts install_python
 #   opentofu  -> gcd-onboarding-scripts install_binary_from_github
 #   poetry    -> NONE YET. gcs-plt-tools/onboard.sh:37 hard-codes its own POETRY_VERSION, and
@@ -15,7 +18,7 @@
 #
 # Before trusting an entry, check it has a consumer. The absence of that note here is what
 # made a reader assume this file governed the whole toolchain when it governs three of it.
-nodejs 20.18.0
+nodejs 26.13.0
 python 3.11.5
 opentofu 1.6.0
 poetry 2.4.1
