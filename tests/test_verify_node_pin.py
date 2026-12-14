@@ -148,6 +148,34 @@ MUST_FIRE = [
         "not docker.io/library/node:X.Y.Z-slim",
     ),
     (
+        "tag and digest as a second node image",
+        GOOD_TOOL,
+        GOOD_DOCKER + b"docker.io/library/node:20-slim@sha256:" + b"a" * 64 + b"\n",
+        "IMAGE_COUNT",
+        "exactly one node image",
+    ),
+    (
+        "tag and digest as the only node image",
+        GOOD_TOOL,
+        docker(b"docker.io/library/node:26.13.0-slim@sha256:" + b"a" * 64 + b"\n"),
+        "IMAGE_FORMAT",
+        "not docker.io/library/node:X.Y.Z-slim",
+    ),
+    (
+        "pin with a leading zero",
+        tool(pin=b"nodejs 026.13.0\n"),
+        GOOD_DOCKER,
+        "PIN_FORMAT",
+        "not X.Y.Z",
+    ),
+    (
+        "leading-whitespace node image",
+        GOOD_TOOL,
+        GOOD_DOCKER + b"  docker.io/library/node:20-slim\n",
+        "IMAGE_COUNT",
+        "exactly one node image",
+    ),
+    (
         "tagless line",
         GOOD_TOOL,
         docker(b"docker.io/library/node\n"),
@@ -254,10 +282,10 @@ def test_cli_exits_2_on_a_usage_error():
 
 
 def test_cli_defaults_do_not_depend_on_the_cwd(tmp_path):
-    # Until the pins flip the repo files fail in both places; the point is identical output.
+    # The repo files pass, from any cwd, with identical output.
     here, there = run_cli(cwd=ROOT), run_cli(cwd=tmp_path)
     assert (here.returncode, here.stdout) == (there.returncode, there.stdout)
-    assert here.returncode in (0, 1)
+    assert here.returncode == 0
 
 
 def test_self_test_runs_every_case_and_prints_done():
@@ -284,14 +312,13 @@ def test_the_repo_pin_files_pass_the_verifier():
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_the_pin_file_headers_name_node_26_and_the_enforcement():
+def test_the_pin_file_headers_name_the_supported_node_and_the_enforcement(vnp):
     tool_text = (ROOT / "tooling/ssot/.tool-versions-gft").read_text(encoding="utf-8")
     docker_text = (ROOT / "tooling/ssot/.docker-images-gft").read_text(encoding="utf-8")
     for label, text in (("tool-versions", tool_text), ("docker-images", docker_text)):
         header = "\n".join(ln for ln in text.splitlines() if ln.startswith("#"))
-        assert "Node 26" in header, label
+        assert f"Node {vnp.SUPPORTED_MAJOR}" in header, label
         assert "verify_node_pin.py" in header, label
-    assert "where applicable" not in docker_text
 
 
 def test_test_sh_runs_the_verifier_and_its_self_test():

@@ -105,6 +105,8 @@ def test_node_pin_mutations_exist_and_expect_the_right_check():
         "S12 removed": {"C0"},
         "S13 removed": {"C0"},
         "node pin file removed from both paths": {"C3"},
+        "docker images file removed from both paths": {"C3"},
+        "node pin verifier removed from both paths": {"C3"},
     }
     got = {label: fail for label, _, fail, _ in checker.MUTATIONS}
     for label, fail in expected.items():
