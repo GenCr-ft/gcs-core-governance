@@ -12,7 +12,13 @@ the consumer would read is never skipped here, then judged strictly on raw bytes
 stripping, no newline translation, ASCII digits only.
 """
 
+import argparse
 import re
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+TOOL_VERSIONS = REPO_ROOT / "tooling" / "ssot" / ".tool-versions-gft"
 
 TOOLS = (
     "gitleaks",
@@ -57,3 +63,83 @@ def check(tool_versions: bytes) -> list[tuple[str, str]]:
                     )
                 )
     return out
+
+
+# --- self-test: every rule must be able to fire on its own ------------------------
+
+_GOOD = b"".join(t.encode() + b" 1.2.3\n" for t in TOOLS)
+_CASES = [
+    ("missing pin", _GOOD.replace(b"gitleaks 1.2.3\n", b""), "PIN_MISSING"),
+    ("duplicate pin", _GOOD + b"gitleaks 1.2.4\n", "PIN_DUPLICATE"),
+    ("tab separator", _GOOD.replace(b"gitleaks 1", b"gitleaks\t1"), "PIN_MISSING"),
+    (
+        "leading zero",
+        _GOOD.replace(b"gitleaks 1.2.3", b"gitleaks 01.2.3"),
+        "PIN_FORMAT",
+    ),
+    (
+        "trailing space",
+        _GOOD.replace(b"gitleaks 1.2.3", b"gitleaks 1.2.3 "),
+        "PIN_FORMAT",
+    ),
+    ("CRLF", _GOOD.replace(b"gitleaks 1.2.3\n", b"gitleaks 1.2.3\r\n"), "PIN_FORMAT"),
+    ("no patch", _GOOD.replace(b"gitleaks 1.2.3", b"gitleaks 1.2"), "PIN_FORMAT"),
+    (
+        "Arabic-Indic digit",
+        _GOOD.replace(b"gitleaks 1.2.3", "gitleaks \u0661.2.3".encode()),
+        "PIN_FORMAT",
+    ),
+]
+
+
+def self_test() -> int:
+    bad = 0
+    total = 0
+
+    def report(ok: bool, label: str) -> None:
+        nonlocal bad, total
+        total += 1
+        bad += not ok
+        print(f"{'PASS' if ok else 'FAIL'} {label}")
+
+    got = check(_GOOD)
+    report(got == [], f"good file -> no violations {got if got else ''}".rstrip())
+    got = check(_GOOD + b"gitleaks-extra 9\n  gitleaks 9\n")
+    report(
+        got == [],
+        f"longer name and indented line are not candidates {got if got else ''}".rstrip(),
+    )
+    for label, data, rule in _CASES:
+        rules = {r for r, _ in check(data)}
+        report(rule in rules, f"{label} -> {rule}")
+    print(f"DONE {total}")
+    return 1 if bad else 0
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    parser.add_argument("--tool-versions", type=Path, default=TOOL_VERSIONS)
+    parser.add_argument(
+        "--self-test", action="store_true", help="prove every rule can fire"
+    )
+    args = parser.parse_args(argv)
+    if args.self_test:
+        return self_test()
+    try:
+        data = args.tool_versions.read_bytes()
+    except OSError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    violations = check(data)
+    for rule, message in violations:
+        print(f"FAIL {rule}: {message}")
+    if violations:
+        return 1
+    print(
+        f"PASS: all {len(TOOLS)} preflight tools are pinned once ({args.tool_versions.name})"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
