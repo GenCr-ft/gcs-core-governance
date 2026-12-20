@@ -1,0 +1,132 @@
+"""WI-408: the six preflight tools are pinned, exactly once each, in .tool-versions-gft.
+
+The script is loaded with spec_from_file_location (there is no scripts/__init__.py), lazily,
+so a missing script fails each test with its own message instead of one collection error.
+Candidate lines are the consumer's own: a line starting with the tool name and one space.
+"""
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "scripts" / "verify_tool_pins.py"
+
+TOOLS = (
+    "gitleaks",
+    "gdformat",
+    "markdownlint",
+    "detect-secrets",
+    "shellcheck",
+    "pre-commit",
+)
+
+GOOD = (
+    b"# header\n"
+    b"# gitleaks 1.0.0 (a comment is never a candidate)\n"
+    b"nodejs 26.13.0\n"
+    b"python 3.11.5\n"
+    b"gitleaks 8.18.4\n"
+    b"detect-secrets 1.5.0\n"
+    b"shellcheck 0.10.0\n"
+    b"markdownlint 0.45.0\n"
+    b"gdformat 4.5.0\n"
+    b"pre-commit 4.6.0\n"
+)
+
+
+class _Lazy:
+    """Loads the script on first attribute access, so a failure is the test's own."""
+
+    _mod = None
+
+    def __getattr__(self, name):
+        if _Lazy._mod is None:
+            spec = importlib.util.spec_from_file_location("verify_tool_pins", SCRIPT)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _Lazy._mod = mod
+        return getattr(_Lazy._mod, name)
+
+
+@pytest.fixture
+def vtp():
+    return _Lazy()
+
+
+def replace(old: bytes, new: bytes) -> bytes:
+    assert GOOD.count(old) == 1, old
+    return GOOD.replace(old, new)
+
+
+def test_good_file_has_no_violations(vtp):
+    assert vtp.check(GOOD) == []
+
+
+def test_the_six_tools_are_the_ones_the_hook_calls(vtp):
+    assert tuple(vtp.TOOLS) == TOOLS
+
+
+@pytest.mark.parametrize("tool", TOOLS)
+def test_a_missing_pin_names_the_tool(vtp, tool):
+    data = b"".join(
+        ln + b"\n"
+        for ln in GOOD.split(b"\n")
+        if not ln.startswith(tool.encode() + b" ")
+    )
+    got = vtp.check(data)
+    assert [r for r, _ in got] == ["PIN_MISSING"], got
+    assert tool in got[0][1]
+
+
+@pytest.mark.parametrize("tool", TOOLS)
+def test_a_duplicate_pin_names_the_tool(vtp, tool):
+    got = vtp.check(GOOD + tool.encode() + b" 9.9.9\n")
+    assert "PIN_DUPLICATE" in [r for r, _ in got], got
+    assert any(tool in m for r, m in got if r == "PIN_DUPLICATE")
+
+
+# (case id, the pin line replacing `gitleaks 8.18.4`)
+MALFORMED = [
+    ("leading zero", b"gitleaks 08.18.4\n"),
+    ("trailing space", b"gitleaks 8.18.4 \n"),
+    ("CRLF", b"gitleaks 8.18.4\r\n"),
+    ("two spaces", b"gitleaks  8.18.4\n"),
+    ("no patch", b"gitleaks 8.18\n"),
+    ("four components", b"gitleaks 8.18.4.1\n"),
+    ("v prefix", b"gitleaks v8.18.4\n"),
+    ("Arabic-Indic digit", "gitleaks \u0668.18.4\n".encode()),
+    ("range", b"gitleaks >=8.18.4\n"),
+    ("empty version", b"gitleaks \n"),
+]
+
+
+@pytest.mark.parametrize("label,line", MALFORMED, ids=[m[0] for m in MALFORMED])
+def test_a_malformed_pin_fails_with_format_and_the_tool_name(vtp, label, line):
+    got = vtp.check(replace(b"gitleaks 8.18.4\n", line))
+    assert [r for r, _ in got] == ["PIN_FORMAT"], got
+    assert "gitleaks" in got[0][1]
+
+
+def test_a_tab_separator_is_not_the_consumers_line_so_the_pin_is_missing(vtp):
+    got = vtp.check(replace(b"gitleaks 8.18.4\n", b"gitleaks\t8.18.4\n"))
+    assert [r for r, _ in got] == ["PIN_MISSING"], got
+
+
+def test_a_longer_name_is_not_a_candidate_for_a_shorter_tool(vtp):
+    got = vtp.check(GOOD + b"gitleaks-extra 1.0.0\npre-commit-hooks 5.0.0\n")
+    assert got == []
+
+
+def test_leading_whitespace_is_not_a_candidate(vtp):
+    got = vtp.check(GOOD + b"  gitleaks 9.9.9\n")
+    assert got == []
+
+
+def test_every_tool_defect_is_reported_not_only_the_first(vtp):
+    data = replace(b"gitleaks 8.18.4\n", b"gitleaks 08.18.4\n").replace(
+        b"shellcheck 0.10.0\n", b""
+    )
+    rules = sorted(r for r, _ in vtp.check(data))
+    assert rules == ["PIN_FORMAT", "PIN_MISSING"]
