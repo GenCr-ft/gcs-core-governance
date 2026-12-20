@@ -18,3 +18,6 @@ Never pipe a verifier to `head` or `tail` — that reports the pager's exit stat
 ## Green
 
 ## Verification
+
+- 2026-12-20 cycles 1-6 (red then green each): `tests/test_verify_tool_pins.py` 37 passed; contract checker and `--self-test` PASS; `./test.sh` rc 0 with `WORKSPACE_ROOT` set (it needs a sibling gcs-plt-gemop clone).
+- Measured: the preflight hook (gcs-plt-gemop#1307) blocked this branch's first commit because gitleaks and markdownlint were not on PATH, and blocked two commit headers over 100 characters and two `git add` forms it cannot model; gitleaks 8.18.4 and markdownlint-cli 0.45.0 were installed by hand, which is what gcd-onboarding-scripts#460 automates.
