@@ -26,6 +26,7 @@ on:
       - 'tooling/ssot/.tool-versions-gft'
       - 'tooling/ssot/.docker-images-gft'
       - 'scripts/verify_node_pin.py'
+      - 'scripts/verify_tool_pins.py'
   push:
     branches: [main]
     paths:
@@ -47,6 +48,7 @@ on:
       - 'tooling/ssot/.tool-versions-gft'
       - 'tooling/ssot/.docker-images-gft'
       - 'scripts/verify_node_pin.py'
+      - 'scripts/verify_tool_pins.py'
   workflow_dispatch:
 
 permissions:
@@ -105,3 +107,7 @@ jobs:
         run: python3 scripts/verify_node_pin.py --tool-versions tooling/ssot/.tool-versions-gft --docker-images tooling/ssot/.docker-images-gft
       - name: Self-test the Node pin verifier
         run: python3 scripts/verify_node_pin.py --self-test
+      - name: Verify the preflight tool pins
+        run: python3 scripts/verify_tool_pins.py --tool-versions tooling/ssot/.tool-versions-gft
+      - name: Self-test the tool pin verifier
+        run: python3 scripts/verify_tool_pins.py --self-test
