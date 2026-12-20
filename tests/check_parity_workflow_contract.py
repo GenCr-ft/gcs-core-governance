@@ -126,6 +126,19 @@ STEPS = [
         "name": "Self-test the Node pin verifier",
         "run": "python3 scripts/verify_node_pin.py --self-test",
     },
+    {
+        "id": "S14",
+        "name": "Verify the preflight tool pins",
+        "run": (
+            "python3 scripts/verify_tool_pins.py "
+            "--tool-versions tooling/ssot/.tool-versions-gft"
+        ),
+    },
+    {
+        "id": "S15",
+        "name": "Self-test the tool pin verifier",
+        "run": "python3 scripts/verify_tool_pins.py --self-test",
+    },
 ]
 STEP_BY_ID = {s["id"]: s for s in STEPS}
 # One `${{ … }}` expression, up to its closing `}}`; a lone `}` inside it (as in
@@ -405,6 +418,7 @@ BASELINE_PATHS = [
     "tooling/ssot/.tool-versions-gft",
     "tooling/ssot/.docker-images-gft",
     "scripts/verify_node_pin.py",
+    "scripts/verify_tool_pins.py",
 ]
 SYNTHETIC_TRACKED = {
     WORKFLOW_REL,
@@ -416,6 +430,7 @@ SYNTHETIC_TRACKED = {
     "tooling/ssot/.tool-versions-gft",
     "tooling/ssot/.docker-images-gft",
     "scripts/verify_node_pin.py",
+    "scripts/verify_tool_pins.py",
 }
 
 
@@ -489,6 +504,18 @@ MUTATIONS = [
         set(),
     ),
     (
+        "S14 removed",
+        _mut(lambda w: w["jobs"]["parity"]["steps"].pop(13)),
+        {"C0"},
+        set(),
+    ),
+    (
+        "S15 removed",
+        _mut(lambda w: w["jobs"]["parity"]["steps"].pop(14)),
+        {"C0"},
+        set(),
+    ),
+    (
         "extra step after S2",
         _mut(
             lambda w: w["jobs"]["parity"]["steps"].insert(
@@ -547,6 +574,12 @@ MUTATIONS = [
     (
         "node pin verifier removed from both paths",
         _mut(lambda w: _drop_path(w, "scripts/verify_node_pin.py")),
+        {"C3"},
+        set(),
+    ),
+    (
+        "tool pin verifier removed from both paths",
+        _mut(lambda w: _drop_path(w, "scripts/verify_tool_pins.py")),
         {"C3"},
         set(),
     ),
