@@ -89,26 +89,43 @@ def test_a_duplicate_pin_names_the_tool(vtp, tool):
     assert any(tool in m for r, m in got if r == "PIN_DUPLICATE")
 
 
-# (case id, the pin line replacing `gitleaks 8.18.4`)
+# (case id, the pin line replacing `gitleaks 8.18.4`, the rule that must fire).
+# AC-4 asks for a distinct rule per defect: leading zero, non-ASCII digit and trailing
+# space each have their own; the remaining shapes are PIN_FORMAT.
 MALFORMED = [
-    ("leading zero", b"gitleaks 08.18.4\n"),
-    ("trailing space", b"gitleaks 8.18.4 \n"),
-    ("CRLF", b"gitleaks 8.18.4\r\n"),
-    ("two spaces", b"gitleaks  8.18.4\n"),
-    ("no patch", b"gitleaks 8.18\n"),
-    ("four components", b"gitleaks 8.18.4.1\n"),
-    ("v prefix", b"gitleaks v8.18.4\n"),
-    ("Arabic-Indic digit", "gitleaks \u0668.18.4\n".encode()),
-    ("range", b"gitleaks >=8.18.4\n"),
-    ("empty version", b"gitleaks \n"),
+    ("leading zero", b"gitleaks 08.18.4\n", "PIN_LEADING_ZERO"),
+    ("middle leading zero", b"gitleaks 8.018.4\n", "PIN_LEADING_ZERO"),
+    ("trailing space", b"gitleaks 8.18.4 \n", "PIN_TRAILING_SPACE"),
+    ("trailing tab", b"gitleaks 8.18.4\t\n", "PIN_TRAILING_SPACE"),
+    ("CRLF", b"gitleaks 8.18.4\r\n", "PIN_TRAILING_SPACE"),
+    ("Arabic-Indic digit", "gitleaks \u0668.18.4\n".encode(), "PIN_NON_ASCII"),
+    ("fullwidth digit", "gitleaks 8.18.\uff14\n".encode(), "PIN_NON_ASCII"),
+    ("two spaces", b"gitleaks  8.18.4\n", "PIN_FORMAT"),
+    ("no patch", b"gitleaks 8.18\n", "PIN_FORMAT"),
+    ("four components", b"gitleaks 8.18.4.1\n", "PIN_FORMAT"),
+    ("v prefix", b"gitleaks v8.18.4\n", "PIN_FORMAT"),
+    ("range", b"gitleaks >=8.18.4\n", "PIN_FORMAT"),
+    ("empty version", b"gitleaks \n", "PIN_FORMAT"),
 ]
 
 
-@pytest.mark.parametrize("label,line", MALFORMED, ids=[m[0] for m in MALFORMED])
-def test_a_malformed_pin_fails_with_format_and_the_tool_name(vtp, label, line):
+@pytest.mark.parametrize("label,line,rule", MALFORMED, ids=[m[0] for m in MALFORMED])
+def test_a_malformed_pin_fails_with_its_own_rule_and_the_tool_name(
+    vtp, label, line, rule
+):
     got = vtp.check(replace(b"gitleaks 8.18.4\n", line))
-    assert [r for r, _ in got] == ["PIN_FORMAT"], got
+    assert [r for r, _ in got] == [rule], got
     assert "gitleaks" in got[0][1]
+
+
+def test_the_three_defects_of_ac_4_have_three_distinct_rules(vtp):
+    rules = {
+        label: vtp.check(replace(b"gitleaks 8.18.4\n", line))[0][0]
+        for label, line, _ in MALFORMED
+        if label in ("leading zero", "trailing space", "Arabic-Indic digit")
+    }
+    assert len(set(rules.values())) == 3, rules
+    assert "PIN_FORMAT" not in rules.values(), rules
 
 
 def test_a_tab_separator_is_not_the_consumers_line_so_the_pin_is_missing(vtp):
@@ -220,7 +237,14 @@ def test_cli_exits_2_when_the_file_cannot_be_read(tmp_path):
 def test_self_test_proves_every_rule_can_fire():
     done = _run("--self-test")
     assert done.returncode == 0, done.stdout + done.stderr
-    for rule in ("PIN_MISSING", "PIN_DUPLICATE", "PIN_FORMAT"):
+    for rule in (
+        "PIN_MISSING",
+        "PIN_DUPLICATE",
+        "PIN_FORMAT",
+        "PIN_LEADING_ZERO",
+        "PIN_NON_ASCII",
+        "PIN_TRAILING_SPACE",
+    ):
         assert f"-> {rule}" in done.stdout, (rule, done.stdout)
     assert "FAIL" not in done.stdout, done.stdout
     assert done.stdout.rstrip().splitlines()[-1].startswith("DONE "), done.stdout
