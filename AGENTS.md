@@ -14,6 +14,7 @@ metadata:
   domain: engineering-and-architecture
   doc-type: agent-instructions
   security-classification: l2_confidential
+  source_version: "1.0.0"
 ---
 
 # AGENTS.md — gcs-core-governance
@@ -79,7 +80,10 @@ Canonical DevOps/tooling SSoT for GenCr@ft Studio. Read `agent-context/` for mac
 🚫 **Never Do**
 - Commit without a GitHub Issue reference
 - Delete existing governance standards without Studio Lead approval
-- Modify `reference-libraries/` content (frozen pending restructure)
+- Modify `reference-libraries/` content (see `PROHIBIT-001` in `config-engines/metadata-schemas/prohibited-patterns.yml`)
+- Include `Co-Authored-By` in commit messages (see `PROHIBIT-002`)
+- Force-push to `main` (see `PROHIBIT-003`)
+- Commit `*.secret`, `*.key`, `*.pem`, `*.p12` files (see `PROHIBIT-004`)
 - Edit `config-engines/metadata-schemas/gem-domain-registry.yml` without Aura sign-off (GCT-UTL-AIETL-001) — changes to gem domain boundaries affect hook enforcement across all repos
 
 ## Governed Artefacts
