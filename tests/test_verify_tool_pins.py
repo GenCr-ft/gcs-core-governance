@@ -224,3 +224,9 @@ def test_self_test_proves_every_rule_can_fire():
         assert f"-> {rule}" in done.stdout, (rule, done.stdout)
     assert "FAIL" not in done.stdout, done.stdout
     assert done.stdout.rstrip().splitlines()[-1].startswith("DONE "), done.stdout
+
+
+def test_test_sh_runs_the_verifier_and_its_self_test():
+    lines = (ROOT / "test.sh").read_text().splitlines()
+    assert "python3 scripts/verify_tool_pins.py" in lines
+    assert "python3 scripts/verify_tool_pins.py --self-test" in lines
