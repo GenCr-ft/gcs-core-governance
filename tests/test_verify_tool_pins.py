@@ -183,3 +183,44 @@ def test_the_node_pin_check_still_passes_on_the_real_files():
         cwd=ROOT,
     )
     assert done.returncode == 0, done.stdout + done.stderr
+
+
+# --- the command line (AC-3) --------------------------------------------------------
+
+
+def _run(*args):
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), *args],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+    )
+
+
+def test_cli_passes_on_the_real_file():
+    done = _run()
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.stdout.startswith("PASS"), done.stdout
+
+
+def test_cli_fails_with_the_rule_and_the_tool_name(tmp_path):
+    bad = tmp_path / "tool-versions"
+    bad.write_bytes(GOOD.replace(b"shellcheck 0.10.0\n", b""))
+    done = _run("--tool-versions", str(bad))
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "FAIL PIN_MISSING: shellcheck" in done.stdout, done.stdout
+
+
+def test_cli_exits_2_when_the_file_cannot_be_read(tmp_path):
+    done = _run("--tool-versions", str(tmp_path / "absent"))
+    assert done.returncode == 2, done.stdout + done.stderr
+    assert done.stderr.startswith("ERROR"), done.stderr
+
+
+def test_self_test_proves_every_rule_can_fire():
+    done = _run("--self-test")
+    assert done.returncode == 0, done.stdout + done.stderr
+    for rule in ("PIN_MISSING", "PIN_DUPLICATE", "PIN_FORMAT"):
+        assert f"-> {rule}" in done.stdout, (rule, done.stdout)
+    assert "FAIL" not in done.stdout, done.stdout
+    assert done.stdout.rstrip().splitlines()[-1].startswith("DONE "), done.stdout
