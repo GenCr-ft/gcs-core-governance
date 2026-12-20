@@ -37,6 +37,23 @@ def _text(line: bytes) -> str:
     return repr(line.decode("utf-8", "backslashreplace"))
 
 
+def _defect(version: bytes) -> str:
+    """The rule for a version that is not X.Y.Z, one per defect (AC-4 of #408).
+
+    Order matters: trailing whitespace and non-ASCII bytes hide other defects, so they are
+    named first; a leading zero is named only when the rest of the shape is X.Y.Z.
+    """
+    if version.endswith((b" ", b"\t", b"\r")):
+        return "PIN_TRAILING_SPACE"
+    if any(b > 127 for b in version):
+        return "PIN_NON_ASCII"
+    if re.fullmatch(rb"[0-9]+\.[0-9]+\.[0-9]+", version) and re.search(
+        rb"(^|\.)0[0-9]", version
+    ):
+        return "PIN_LEADING_ZERO"
+    return "PIN_FORMAT"
+
+
 def check(tool_versions: bytes) -> list[tuple[str, str]]:
     """Return (rule, message) for every violation; empty when every tool is pinned once."""
     out: list[tuple[str, str]] = []
@@ -55,10 +72,11 @@ def check(tool_versions: bytes) -> list[tuple[str, str]]:
                 )
             )
         for ln in pins:
-            if _VERSION_RE.fullmatch(ln[len(prefix) :]) is None:
+            version = ln[len(prefix) :]
+            if _VERSION_RE.fullmatch(version) is None:
                 out.append(
                     (
-                        "PIN_FORMAT",
+                        _defect(version),
                         f"{tool}: pin line {_text(ln)} is not `{tool} X.Y.Z` (exact, ASCII digits)",
                     )
                 )
@@ -75,19 +93,23 @@ _CASES = [
     (
         "leading zero",
         _GOOD.replace(b"gitleaks 1.2.3", b"gitleaks 01.2.3"),
-        "PIN_FORMAT",
+        "PIN_LEADING_ZERO",
     ),
     (
         "trailing space",
         _GOOD.replace(b"gitleaks 1.2.3", b"gitleaks 1.2.3 "),
-        "PIN_FORMAT",
+        "PIN_TRAILING_SPACE",
     ),
-    ("CRLF", _GOOD.replace(b"gitleaks 1.2.3\n", b"gitleaks 1.2.3\r\n"), "PIN_FORMAT"),
+    (
+        "CRLF",
+        _GOOD.replace(b"gitleaks 1.2.3\n", b"gitleaks 1.2.3\r\n"),
+        "PIN_TRAILING_SPACE",
+    ),
     ("no patch", _GOOD.replace(b"gitleaks 1.2.3", b"gitleaks 1.2"), "PIN_FORMAT"),
     (
         "Arabic-Indic digit",
         _GOOD.replace(b"gitleaks 1.2.3", "gitleaks \u0661.2.3".encode()),
-        "PIN_FORMAT",
+        "PIN_NON_ASCII",
     ),
 ]
 

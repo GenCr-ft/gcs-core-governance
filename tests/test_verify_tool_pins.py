@@ -148,7 +148,7 @@ def test_every_tool_defect_is_reported_not_only_the_first(vtp):
         b"shellcheck 0.10.0\n", b""
     )
     rules = sorted(r for r, _ in vtp.check(data))
-    assert rules == ["PIN_FORMAT", "PIN_MISSING"]
+    assert rules == ["PIN_LEADING_ZERO", "PIN_MISSING"]
 
 
 # --- the real file (AC-1, AC-2) -----------------------------------------------------
