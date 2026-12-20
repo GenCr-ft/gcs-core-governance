@@ -89,7 +89,7 @@ def test_node_pin_steps_are_in_the_contract():
         "--docker-images tooling/ssot/.docker-images-gft"
     )
     assert by_id["S13"]["run"] == "python3 scripts/verify_node_pin.py --self-test"
-    assert [s["id"] for s in checker.STEPS][-2:] == ["S12", "S13"]
+    assert [s["id"] for s in checker.STEPS][-4:] == ["S12", "S13", "S14", "S15"]
 
 
 def test_node_pin_paths_are_baseline_and_tracked():
@@ -111,3 +111,45 @@ def test_node_pin_mutations_exist_and_expect_the_right_check():
     got = {label: fail for label, _, fail, _ in checker.MUTATIONS}
     for label, fail in expected.items():
         assert got.get(label) == fail, label
+
+
+TOOL_PIN_PATH = "scripts/verify_tool_pins.py"
+
+
+def test_tool_pin_steps_are_in_the_contract():
+    checker = load_checker()
+    by_id = {s["id"]: s for s in checker.STEPS}
+    assert by_id["S14"]["name"] == "Verify the preflight tool pins"
+    assert by_id["S14"]["run"] == (
+        "python3 scripts/verify_tool_pins.py "
+        "--tool-versions tooling/ssot/.tool-versions-gft"
+    )
+    assert by_id["S15"]["name"] == "Self-test the tool pin verifier"
+    assert by_id["S15"]["run"] == "python3 scripts/verify_tool_pins.py --self-test"
+
+
+def test_tool_pin_verifier_is_baseline_and_tracked():
+    checker = load_checker()
+    assert TOOL_PIN_PATH in checker.BASELINE_PATHS
+    assert TOOL_PIN_PATH in checker.SYNTHETIC_TRACKED
+
+
+def test_tool_pin_mutations_exist_and_expect_the_right_check():
+    checker = load_checker()
+    expected = {
+        "S14 removed": {"C0"},
+        "S15 removed": {"C0"},
+        "tool pin verifier removed from both paths": {"C3"},
+    }
+    got = {label: fail for label, _, fail, _ in checker.MUTATIONS}
+    for label, fail in expected.items():
+        assert got.get(label) == fail, label
+
+
+def test_the_real_workflow_runs_the_tool_pin_steps_and_watches_the_script():
+    wf = (ROOT / ".github" / "workflows" / "agent-context-parity.yml").read_text()
+    assert wf.count("scripts/verify_tool_pins.py") == 4, wf.count(
+        "scripts/verify_tool_pins.py"
+    )
+    assert "name: Verify the preflight tool pins" in wf
+    assert "name: Self-test the tool pin verifier" in wf
