@@ -6,6 +6,8 @@ Candidate lines are the consumer's own: a line starting with the tool name and o
 """
 
 import importlib.util
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -130,3 +132,54 @@ def test_every_tool_defect_is_reported_not_only_the_first(vtp):
     )
     rules = sorted(r for r, _ in vtp.check(data))
     assert rules == ["PIN_FORMAT", "PIN_MISSING"]
+
+
+# --- the real file (AC-1, AC-2) -----------------------------------------------------
+
+REAL = ROOT / "tooling" / "ssot" / ".tool-versions-gft"
+# The revisions the studio pre-commit configs already use (approaches comment on #408);
+# pre-commit is the version installed on the Studio Lead's host.
+PINS = {
+    "gitleaks": "8.18.4",
+    "detect-secrets": "1.5.0",
+    "shellcheck": "0.10.0",
+    "markdownlint": "0.45.0",
+    "gdformat": "4.5.0",
+    "pre-commit": "4.6.0",
+}
+
+
+def _pins_in(data: bytes) -> dict:
+    out = {}
+    for ln in data.decode().split("\n"):
+        name, _, version = ln.partition(" ")
+        if name in PINS:
+            out[name] = version
+    return out
+
+
+def test_the_real_file_passes_the_verifier(vtp):
+    assert vtp.check(REAL.read_bytes()) == []
+
+
+def test_the_real_file_holds_the_chosen_versions():
+    assert _pins_in(REAL.read_bytes()) == PINS
+
+
+def test_the_header_names_the_installer_and_the_verifier_for_each_tool():
+    header = [ln for ln in REAL.read_text().split("\n") if ln.startswith("#")]
+    for tool in TOOLS:
+        rows = [ln for ln in header if ln.startswith("#   " + tool + " ")]
+        assert len(rows) == 1, (tool, rows)
+        assert "gcd-onboarding-scripts" in rows[0], rows[0]
+        assert "gft doctor" in rows[0], rows[0]
+
+
+def test_the_node_pin_check_still_passes_on_the_real_files():
+    done = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "verify_node_pin.py")],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
