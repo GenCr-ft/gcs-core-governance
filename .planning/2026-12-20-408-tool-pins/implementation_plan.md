@@ -37,6 +37,17 @@ Tier: `wi:lightweight` (set by the Studio Lead). Approach A from the approaches 
 
 - Files: `CHANGELOG.md` (one line). Run `./test.sh` and `pre-commit run --files <changed files>`.
 
+### Cycle 6 — `test.sh` runs the verifier (added during the build)
+
+- Files: `test.sh` (two lines, as for `verify_node_pin.py`), a test in `tests/test_verify_tool_pins.py` that `test.sh` runs both. Not in the first plan; the Node pin check is wired the same way and the changelog line says "`test.sh`".
+- Command: `python3 -m pytest tests/test_verify_tool_pins.py -q`; prints `N passed`.
+
+### Cycle 7 — one rule per defect (adversary impl round 1, F1)
+
+- AC-4 asks for a distinct rule per defect. The first build gave leading zero, non-ASCII digit and trailing space one shared `PIN_FORMAT`. Now `PIN_LEADING_ZERO`, `PIN_NON_ASCII` and `PIN_TRAILING_SPACE` are split out; `PIN_FORMAT` keeps the other shapes.
+- Files: `tests/test_verify_tool_pins.py` (red), `scripts/verify_tool_pins.py` (green).
+- Command: `python3 -m pytest tests/test_verify_tool_pins.py -q`; prints `N passed`.
+
 ## Risk register
 
 - The workflow contract checker is strict (fixed STEPS, mutation tests): a missed path list fails C0. Mitigation: cycle 4 changes checker and workflow together and runs both.
@@ -45,7 +56,7 @@ Tier: `wi:lightweight` (set by the Studio Lead). Approach A from the approaches 
 
 ## Rollback plan
 
-Revert the PR. The pin lines are additive; nothing reads them until GenCr-ft/gcd-onboarding-scripts#460 lands, so a revert has no runtime effect.
+Revert the PR. The pin lines are additive; nothing reads them until GenCr-ft/gcd-onboarding-scripts#460 lands, so a revert has no runtime effect. Once the installer reads these pins, a revert would leave it with empty versions: revert the installer first.
 
 ## Definition of done
 
