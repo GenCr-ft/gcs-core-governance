@@ -2,7 +2,8 @@
 docId: GOV-PLAN-408
 title: WI-408 — tool pins
 issue-id: GenCr-ft/gcs-core-governance#408
-status: in_progress
+status: complete
+last_updated_date: '2026-12-20'
 ---
 
 # [CODE] WI-408 — tool pins
