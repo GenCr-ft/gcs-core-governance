@@ -10,6 +10,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 NAME = "GOV-PROT-004.agents-md-review.md"
 DOC = ROOT / "agent-context" / "protocols" / NAME
@@ -58,6 +60,8 @@ def test_document_is_at_most_200_lines():
 def clean_env(**extra: str) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "GFT_"))}
     env |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    # Git still reads the user's ignore file from these two when its config is off.
+    env |= {"HOME": os.devnull, "XDG_CONFIG_HOME": os.devnull}
     for role in ("AUTHOR", "COMMITTER"):
         env |= {f"GIT_{role}_NAME": "t", f"GIT_{role}_EMAIL": "t@example.invalid"}
     return env | extra
@@ -116,6 +120,26 @@ def row(title: str, start: str) -> str:
 STEP1 = "Step 1 Update the Clones"
 STEP2 = "Step 2 Scan Against the Templates"
 STEP3 = "Step 3 Compare With the Code"
+
+
+def test_helpers_ignore_the_users_git_ignore_file(tmp_path, monkeypatch):
+    ignore = tmp_path / "home" / ".config" / "git" / "ignore"
+    ignore.parent.mkdir(parents=True)
+    ignore.write_text("AGENTS.md\n", encoding="utf-8")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "home" / ".config"))
+    _, clone = make_clone(tmp_path, "repo", {"AGENTS.md": "1"})
+    assert git(clone, "ls-files") == "AGENTS.md"
+
+
+def test_update_step_states_the_gemop_side_effect():
+    text = flat(STEP1)
+    for value in (
+        "Updating `gcs-plt-gemop` also runs its `post-merge` hook",
+        "changes the hooks, skills and agents of every session in this workspace",
+        "If a running session must not change now, run step 1 later",
+    ):
+        assert value in text, f"{value!r} is not in step 1"
 
 
 def test_update_block_reports_and_leaves_alone(tmp_path):
@@ -183,11 +207,18 @@ def test_scan_block_keeps_the_exit_code(tmp_path):
     assert log.read_text().splitlines() == [call] * 3
 
 
-def test_scan_block_stops_on_stale_templates(tmp_path):
-    _, clone = make_clone(
+@pytest.mark.parametrize("folder", ["templates", "tools"])
+@pytest.mark.parametrize("state", ["edited", "behind"])
+def test_scan_block_stops_on_stale_templates(tmp_path, state, folder):
+    remote, clone = make_clone(
         tmp_path, "gcs-plt-gemop", {"templates/t": "1", "tools/t": "1"}
     )
-    (clone / "templates" / "t").write_text("changed", encoding="utf-8")
+    if state == "edited":
+        (clone / folder / "t").write_text("changed", encoding="utf-8")
+    else:
+        commit(remote, {f"{folder}/t": "2"})
+        git(clone, "fetch", "-q", "origin")
+        assert git(clone, "status", "--porcelain") == ""
     env, log = stub_gft(tmp_path)
     done = run_block(STEP2, 1, tmp_path / "ws", env | {"STUB_EXIT": "0"})
     assert done.stdout.startswith("STOP gcs-plt-gemop"), done
@@ -226,9 +257,26 @@ def test_path_block_reads_origin_main(tmp_path):
     ]
 
 
-def test_code_comparison_covers_stack_commands_paths():
-    for check in ("Stack", "Commands", "Paths"):
-        row(STEP3, f"{check} |")
+@pytest.mark.parametrize(
+    ("check", "values"),
+    [
+        ("Stack", ("frameworks and versions", "`package.json`", "`Cargo.toml`")),
+        (
+            "Commands",
+            (
+                "Each script exists",
+                "each `npm run` name is in `package.json`",
+                "each flag appears in the script that receives it",
+                "The commands are not executed",
+            ),
+        ),
+        ("Paths", ("The block below, then a read of the file",)),
+    ],
+)
+def test_code_comparison_covers_stack_commands_paths(check, values):
+    text = row(STEP3, f"{check} |")
+    for value in values:
+        assert value in text, f"{value!r} is not in the {check} row"
 
 
 # --- Cycle 3: differences and unchecked repos are never lost (AC-3, AC-4) ---
@@ -252,6 +300,15 @@ def test_missing_agents_md_is_different():
     assert "no `AGENTS.md` on `origin/main`" in row(STEP4, "Different |")
 
 
+def test_closing_needs_a_repo_fetched_and_compared():
+    text = conditions()[0]
+    for value in (
+        "At least one repo was both fetched in step 1 and compared by the scan",
+        "A repo whose fetch failed does not count",
+    ):
+        assert value in text, f"{value!r} is not in condition 1"
+
+
 def test_closing_requires_the_code_comparison():
     assert (
         "Step 3 was done for every repo in scope that is cloned, was fetched "
@@ -262,7 +319,24 @@ def test_closing_requires_the_code_comparison():
         assert excuse not in reasons
 
 
+@pytest.mark.parametrize(
+    ("title", "sentence"),
+    [
+        (STEP1, "`fetch failed`: the repo is not checked."),
+        (STEP3, "Read every file at `origin/main`, never from the working tree"),
+        (STEP3, "`origin/main not found` means the repo is not checked."),
+        (STEP4, "| Exit 0, `ok` is true | No finding among the repos compared."),
+        (STEP4, "Search open issues first and link an existing one."),
+        (STEP4, "The month stays open meanwhile."),
+        (CLOSING, "Lack of time is not a reason to skip one: the month stays open."),
+    ],
+)
+def test_rule_sentence_is_stated(title, sentence):
+    assert sentence in flat(title)
+
+
 def test_closing_condition_has_its_five_parts():
+    assert "closes the monthly issue when all five hold:" in flat(CLOSING)
     parts = conditions()
     assert len(parts) == 5
     for part, value in zip(
