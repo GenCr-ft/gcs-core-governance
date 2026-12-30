@@ -30,7 +30,9 @@ Run every command below from the workspace root.
 
 ## Step 1 Update the Clones
 
-This block changes neither a branch nor a clone that cannot fast-forward.
+This block only fast-forwards `main`. It never switches branch, and it leaves a clone it cannot fast-forward as it is.
+
+Updating `gcs-plt-gemop` also runs its `post-merge` hook. Like any pull of that repo, it changes the hooks, skills and agents of every session in this workspace. If a running session must not change now, run step 1 later.
 
 ```bash
 bash <<'SH'
@@ -143,7 +145,7 @@ Search open issues first and link an existing one. A new issue needs a human's d
 
 `relay` closes the monthly issue when all five hold:
 
-1. The scan compared at least one repo (`fleet_checked` above 0).
+1. At least one repo was both fetched in step 1 and compared by the scan (`fleet_checked` above 0). A repo whose fetch failed does not count: the scan compares its old copy.
 2. Step 3 was done for every repo in scope that is cloned, was fetched and has an `AGENTS.md` on `origin/main`. Lack of time is not a reason to skip one: the month stays open.
 3. Every difference links an issue, existing or new. An issue already closed by its fix counts.
 4. Every repo not checked is listed with its reason.
