@@ -97,4 +97,47 @@ pytest all 0
 
 - `pre-commit run --files <changed>`: passes, except the planning linter, which names two older folders already on `origin/main` (`2026-08-10-321-taxonomy-v1.5.0`, `2026-11-27-31-uop-2c4-cresus-carveout`).
 - Blocks run from the real workspace: not cloned (no output), scan (`scan exit 1`, 23 compared, 11 unverified, 23 findings), paths (199 lines). The update block ran only on temporary clones, because it moves real ones.
-- Mutation run: 19 changes to the document, one at a time, and each made one test fail.
+- Mutation run: 19 changes to the document, one at a time, and each made one test fail:
+  - no-ff check
+  - no branch check
+  - dot repos
+  - fetch
+  - stop exit
+  - no templates
+  - env ws
+  - env gemop
+  - exit code
+  - worktree read
+  - head
+  - origin guard
+  - clone test
+  - stays open 5
+  - cond 4
+  - late
+  - readme-src
+  - needs link
+  - never clean
+
+## Review loop, round 1
+
+- Four lenses read head `43adce4`: 1 HIGH and 7 MEDIUM findings, all fixed in WI-412.5. Record: `review-loop.json`.
+- Rule: step 1 states what updating `gcs-plt-gemop` changes, and closing condition 1 needs a repo that was both fetched and compared.
+- Tests: 35 pass. Each change below, made alone, makes at least one fail:
+  - guard against HEAD
+  - guard against index
+  - guard without tools
+  - guard without templates
+  - Stack row emptied
+  - Commands row emptied
+  - any condition closes
+  - time is a reason
+  - month may close meanwhile
+  - failed fetch is clean
+  - no origin/main is clean
+  - exit 0 ok false
+  - no issue search
+  - read the working tree
+  - no side effect stated
+  - old copy counts as compared
+  - failed fetch counts
+  - user ignore file read
