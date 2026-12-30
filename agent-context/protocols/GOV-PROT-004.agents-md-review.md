@@ -105,3 +105,46 @@ Only repos in scope count. The other lines are ignored.
 - Every other line is a candidate, not a finding: branch patterns (`feat/`), build output (`dist/`), submodule content and paths in another repo also appear. `relay` confirms each one before calling it a difference.
 
 An empty output does not mean the paths are right. The block sees only text in single backticks that contains a `/`: not root files such as `Cargo.toml`, link targets, or paths inside code blocks and directory trees.
+
+## Step 4 Record the Results
+
+Post one results comment on the monthly issue. Each repo in scope gets a row with its state and whether step 3 was done.
+
+| State | When |
+|---|---|
+| Clean | Judged by the scan with no finding, and step 3 found no difference |
+| Different | The scan or step 3 found a difference, or the repo has no `AGENTS.md` on `origin/main` (the scan lists that case under `unverified`). Needs an issue link |
+| Not checked | Not cloned, fetch failed, `origin/main` not found, or listed as `unverified` by the scan. Needs the reason. Never written as clean |
+
+- A repo can be both different and not checked, for example when the scan could not judge it but step 3 found a wrong path. Write both.
+- A repo that only the scan could not judge still gets step 3.
+- Add a `<workspace>` row for the workspace's own `AGENTS.md` and `CLAUDE.md`. It is always present and judged by the scan only.
+
+The scan result decides whether the month may close.
+
+| `gft drift scan --json` | Meaning | Month |
+|---|---|---|
+| Exit 0, `ok` is true | No finding among the repos compared. `unverified` may still list repos | May close once the conditions below hold |
+| Exit 1, `ok` is true, `fleet_checked` above 0 | Findings. `unverified` may still list repos | May close once the conditions below hold |
+| Exit 1, `ok` is true, `fleet_checked` at 0 | No repo was compared. The findings are about the workspace files | Stays open |
+| Exit 5 | Nothing was compared | Stays open. Every repo is not checked |
+| Any other exit, or exit 1 without `ok` true in the JSON | The scan failed | Stays open. Every repo is not checked |
+
+### An issue for each difference
+
+Search open issues first and link an existing one. A new issue needs a human's direction, as section 9 of the workspace `AGENTS.md` requires: `relay` asks the Studio Lead on the monthly issue, then creates it with `gft --directed-by <owner/repo#N> issue create`. The month stays open meanwhile. One issue may cover several repos.
+
+### The monthly issue
+
+- The scheduled job opens it. If none is open for the month, `relay` asks the Studio Lead to direct its creation.
+- If last month's issue is still open, it is finished first and no second one is opened. The results comment names both months and says the earlier one was late.
+
+## Closing Condition
+
+`relay` closes the monthly issue when all five hold:
+
+1. The scan compared at least one repo (`fleet_checked` above 0).
+2. Step 3 was done for every repo in scope that is cloned, was fetched and has an `AGENTS.md` on `origin/main`. Lack of time is not a reason to skip one: the month stays open.
+3. Every difference links an issue, existing or new. An issue already closed by its fix counts.
+4. Every repo not checked is listed with its reason.
+5. Every repo in scope has a row in the results comment.
