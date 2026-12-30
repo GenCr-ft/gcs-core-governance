@@ -229,3 +229,98 @@ def test_path_block_reads_origin_main(tmp_path):
 def test_code_comparison_covers_stack_commands_paths():
     for check in ("Stack", "Commands", "Paths"):
         row(STEP3, f"{check} |")
+
+
+# --- Cycle 3: differences and unchecked repos are never lost (AC-3, AC-4) ---
+
+STEP4 = "Step 4 Record the Results"
+CLOSING = "Closing Condition"
+MAY_CLOSE = "May close once the conditions below hold"
+UNCOMPARED = ("Exit 5 |", "Any other exit, or exit 1 without `ok` true")
+
+
+def conditions() -> list[str]:
+    return re.findall(r"^\d+\. (.+)$", section(CLOSING), re.M)
+
+
+def test_difference_needs_an_issue_link():
+    assert "Needs an issue link" in row(STEP4, "Different |")
+    assert "Every difference links an issue, existing or new" in conditions()[2]
+
+
+def test_missing_agents_md_is_different():
+    assert "no `AGENTS.md` on `origin/main`" in row(STEP4, "Different |")
+
+
+def test_closing_requires_the_code_comparison():
+    assert (
+        "Step 3 was done for every repo in scope that is cloned, was fetched "
+        "and has an `AGENTS.md` on `origin/main`"
+    ) in conditions()[1]
+    reasons = row(STEP4, "Not checked |").lower()
+    for excuse in ("step 3", "skipped", "time"):
+        assert excuse not in reasons
+
+
+def test_closing_condition_has_its_five_parts():
+    parts = conditions()
+    assert len(parts) == 5
+    for part, value in zip(
+        parts,
+        (
+            "`fleet_checked` above 0",
+            "Step 3 was done",
+            "Every difference links an issue",
+            "Every repo not checked is listed with its reason",
+            "Every repo in scope has a row",
+        ),
+        strict=True,
+    ):
+        assert value in part
+
+
+def test_not_checked_is_never_clean():
+    text = row(STEP4, "Not checked |")
+    for value in (
+        "Not cloned",
+        "fetch failed",
+        "`unverified`",
+        "`origin/main` not found",
+        "Never written as clean",
+    ):
+        assert value in text, f"{value!r} is not in the Not checked row"
+
+
+def test_month_stays_open_when_nothing_was_compared():
+    for start in (*UNCOMPARED, "Exit 1, `ok` is true, `fleet_checked` at 0"):
+        assert "Stays open" in row(STEP4, start)
+    for start in UNCOMPARED:
+        assert "Every repo is not checked" in row(STEP4, start)
+
+
+def test_findings_row_points_to_every_condition():
+    for start in ("Exit 0", "Exit 1, `ok` is true, `fleet_checked` above 0"):
+        assert MAY_CLOSE in row(STEP4, start)
+
+
+def test_results_row_states_step_3():
+    text = flat(STEP4)
+    assert "whether step 3 was done" in text
+    assert "`<workspace>` row" in text
+    assert "always present and judged by the scan only" in text
+
+
+def test_new_issue_needs_human_direction():
+    text = flat(STEP4)
+    assert "`gft --directed-by" in text
+    assert "asks the Studio Lead on the monthly issue" in text
+
+
+def test_monthly_issue_rules():
+    text = flat(STEP4).split("### The monthly issue", 1)[1]
+    for value in (
+        "If none is open for the month, `relay` asks the Studio Lead to direct its creation",
+        "still open, it is finished first and no second one is opened",
+        "names both months and says the earlier one was late",
+    ):
+        assert value in text, f"{value!r} is not in The monthly issue"
