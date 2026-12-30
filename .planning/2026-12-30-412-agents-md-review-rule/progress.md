@@ -141,3 +141,9 @@ pytest all 0
   - old copy counts as compared
   - failed fetch counts
   - user ignore file read
+
+## Close checks
+
+- Full suite: `131 passed, 1 warning`. `./test.sh` exits 0.
+- After WI-412.5 the three read-only blocks were run again from the real workspace: not cloned (no output), scan (`scan exit 1`, 23 compared, 11 unverified, 23 findings), paths (199 lines).
+- The update block has still run only on temporary clones, because it moves real ones.
