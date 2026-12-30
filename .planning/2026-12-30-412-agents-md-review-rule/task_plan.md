@@ -2,7 +2,8 @@
 docId: GOV-PLAN-412
 title: WI-412 — agents md review rule
 issue-id: GenCr-ft/gcs-core-governance#412
-status: in_progress
+status: complete
+last_updated_date: '2026-12-30'
 ---
 
 # [CODE] WI-412 — agents md review rule
