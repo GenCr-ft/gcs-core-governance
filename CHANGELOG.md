@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add GOV-PROT-004, the monthly `AGENTS.md` review rule: owner, steps and closing condition, linked from the agent-context README. (#415, @loigallain)
 - Pin gitleaks, gdformat, markdownlint, detect-secrets, shellcheck and pre-commit in `.tool-versions-gft`; CI and `test.sh` now check each is pinned once. (#409, @loigallain)
 - Add `scripts/verify_node_pin.py`, run by `test.sh` and the parity workflow, so the Node pin and the Node image cannot drift apart or back to 20/22. (#406, @loigallain)
 - Add ENG-STAN-004, the mandatory changelog and release-notes standard: one entry per consumer-visible change, at most 200 characters. (#378, @loigallain)

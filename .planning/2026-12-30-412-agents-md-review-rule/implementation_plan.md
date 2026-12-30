@@ -1,6 +1,6 @@
 # Plan: the monthly `AGENTS.md` review rule
 
-Work item: https://github.com/GenCr-ft/gcs-core-governance/issues/412. Design: https://github.com/GenCr-ft/gcs-core-governance/issues/413.
+Work item: <https://github.com/GenCr-ft/gcs-core-governance/issues/412>. Design: <https://github.com/GenCr-ft/gcs-core-governance/issues/413>.
 Revision 2, 2026-12-30: after the first review of the implementation issue, two tests are added (18 at that point), three are made stricter, and the plan folder is listed. The rule itself is unchanged.
 Revision 3, 2026-12-30: after the second review, two more tests are added (20 in total), two are made stricter, and the monthly-issue rules of the design are named. The rule itself is unchanged.
 Workspace: `studio-gencraft`. Its status page (last verified 2026-11-24) lists no blocker for this work.
@@ -106,6 +106,6 @@ After step 8: the review-and-fix loop on the Draft PR, then the close gate. The 
 
 ## Not in this change
 
-- The scheduled job: https://github.com/GenCr-ft/gcs-plt-tools/issues/2462, after this merges.
-- Fixing the drift that exists today: https://github.com/GenCr-ft/gcs-plt-gemop/issues/1385 and https://github.com/GenCr-ft/gcs-plt-gemop/issues/822.
+- The scheduled job: <https://github.com/GenCr-ft/gcs-plt-tools/issues/2462>, after this merges.
+- Fixing the drift that exists today: <https://github.com/GenCr-ft/gcs-plt-gemop/issues/1385> and <https://github.com/GenCr-ft/gcs-plt-gemop/issues/822>.
 - Running pytest in this repo's CI. The tests run locally.
