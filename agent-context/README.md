@@ -24,6 +24,7 @@ Machine-readable protocol layer for AI agents operating in GenCr@ft Studio. Read
 | What collaboration algorithm should I follow? | [protocols/collaboration-algorithms.md](protocols/collaboration-algorithms.md) | Numbered steps |
 | What does GOP S-number Sn cover? | [protocols/gop-s-number-index.md](protocols/gop-s-number-index.md) | Lookup table |
 | What CLI commands and error paths do I need? | [protocols/ops-runbook.md](protocols/ops-runbook.md) | YAML command ref |
+| How and when are the `AGENTS.md` files reviewed? | [protocols/GOV-PROT-004.agents-md-review.md](protocols/GOV-PROT-004.agents-md-review.md) | Numbered steps + tables |
 
 ## Navigation — Grounding Questions
 
