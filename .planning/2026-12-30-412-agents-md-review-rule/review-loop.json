@@ -1,0 +1,221 @@
+[
+  {
+    "round": 1,
+    "pr_head_sha": "43adce43cca4",
+    "modes": {
+      "ac_plan": "parallel",
+      "correctness": "parallel",
+      "tests": "parallel",
+      "security": "parallel"
+    },
+    "mode_reason": null,
+    "findings": [
+      {
+        "id": "ac_plan-1",
+        "lens": "ac_plan",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "ac_plan-2",
+        "lens": "ac_plan",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "ac_plan-3",
+        "lens": "ac_plan",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "correctness-1",
+        "lens": "correctness",
+        "severity": "MEDIUM",
+        "status": "fixed"
+      },
+      {
+        "id": "correctness-2",
+        "lens": "correctness",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "correctness-3",
+        "lens": "correctness",
+        "severity": "LOW",
+        "status": "fixed"
+      },
+      {
+        "id": "correctness-4",
+        "lens": "correctness",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "correctness-5",
+        "lens": "correctness",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "correctness-6",
+        "lens": "correctness",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "correctness-7",
+        "lens": "correctness",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "correctness-8",
+        "lens": "correctness",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "correctness-9",
+        "lens": "correctness",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "tests-1",
+        "lens": "tests",
+        "severity": "HIGH",
+        "status": "fixed"
+      },
+      {
+        "id": "tests-2",
+        "lens": "tests",
+        "severity": "MEDIUM",
+        "status": "fixed"
+      },
+      {
+        "id": "tests-3",
+        "lens": "tests",
+        "severity": "MEDIUM",
+        "status": "fixed"
+      },
+      {
+        "id": "tests-4",
+        "lens": "tests",
+        "severity": "MEDIUM",
+        "status": "fixed"
+      },
+      {
+        "id": "tests-5",
+        "lens": "tests",
+        "severity": "MEDIUM",
+        "status": "fixed"
+      },
+      {
+        "id": "tests-6",
+        "lens": "tests",
+        "severity": "MEDIUM",
+        "status": "fixed"
+      },
+      {
+        "id": "tests-7",
+        "lens": "tests",
+        "severity": "LOW",
+        "status": "fixed"
+      },
+      {
+        "id": "tests-8",
+        "lens": "tests",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "tests-9",
+        "lens": "tests",
+        "severity": "LOW",
+        "status": "verified"
+      },
+      {
+        "id": "tests-10",
+        "lens": "tests",
+        "severity": "LOW",
+        "status": "verified"
+      },
+      {
+        "id": "security-1",
+        "lens": "security",
+        "severity": "MEDIUM",
+        "status": "fixed"
+      },
+      {
+        "id": "security-2",
+        "lens": "security",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "security-3",
+        "lens": "security",
+        "severity": "LOW",
+        "status": "new"
+      },
+      {
+        "id": "security-4",
+        "lens": "security",
+        "severity": "LOW",
+        "status": "verified"
+      },
+      {
+        "id": "security-5",
+        "lens": "security",
+        "severity": "LOW",
+        "status": "verified"
+      },
+      {
+        "id": "security-6",
+        "lens": "security",
+        "severity": "LOW",
+        "status": "verified"
+      },
+      {
+        "id": "security-7",
+        "lens": "security",
+        "severity": "LOW",
+        "status": "verified"
+      }
+    ],
+    "lens_tokens": {
+      "ac_plan": {
+        "tokens": 212418,
+        "source": "reported"
+      },
+      "correctness": {
+        "tokens": 116416,
+        "source": "reported"
+      },
+      "tests": {
+        "tokens": 99837,
+        "source": "reported"
+      },
+      "security": {
+        "tokens": 103524,
+        "source": "reported"
+      }
+    },
+    "reviewed_heads": {
+      "ac_plan": "43adce43cca4",
+      "correctness": "43adce43cca4",
+      "tests": "43adce43cca4",
+      "security": "43adce43cca4"
+    },
+    "ac_map": [
+      "AC-1 | test:tests/test_agents_md_review_protocol.py::test_glance_states_cadence_owner_record_scope | none",
+      "AC-2 | test:tests/test_agents_md_review_protocol.py::test_scan_block_keeps_the_exit_code | none",
+      "AC-3 | test:tests/test_agents_md_review_protocol.py::test_difference_needs_an_issue_link | none",
+      "AC-4 | test:tests/test_agents_md_review_protocol.py::test_not_checked_is_never_clean | none"
+    ],
+    "budget_before": 900000,
+    "budget_after": 367805
+  }
+]
